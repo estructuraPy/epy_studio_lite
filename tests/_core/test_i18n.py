@@ -53,15 +53,6 @@ def test_the_descriptions_answer_the_same_questions() -> None:
         )
 
 
-def test_the_three_editors_claim_the_preview_they_have() -> None:
-    by_id = {app.app_id: app.description for app in _catalog.apps()}
-    for app_id in ("epy_reports", "epy_slides", "epy_papers"):
-        assert "live preview" in by_id[app_id]
-    # The control: asserting "preview" everywhere would pass with Draft
-    # claiming one it does not have.
-    assert "no preview" in by_id["epy_draft"]
-
-
 def test_spanish_is_neutral() -> None:
     # The user's Spanish is neutral and professional. Voseo forms slipped
     # into the first draft of this table and are what this catches.

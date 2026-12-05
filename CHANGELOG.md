@@ -3,7 +3,7 @@
 All notable changes to `epy_studio_lite` are documented here.
 The format is based on Keep a Changelog and Semantic Versioning.
 
-## 0.1.0 — 2026-12-04
+## [0.1.0] — 2026-12-04
 
 ### Added
 

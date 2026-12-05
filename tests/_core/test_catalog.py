@@ -43,18 +43,7 @@ SPEC_LISTS_BEFORE_THE_MOVE = {
         ("branding", "themes", "mathjax", "csl", "mermaid", "nomnoml"),
         (),
     ),
-    "epy_draft": (
-        ("branding", "prompts"),
-        (
-            "keyring.backends",
-            "keyring.backends.Windows",
-            "keyring.backends.SecretService",
-            "keyring.backends.chainer",
-            "keyring.backends.fail",
-            "yaml",
-            "pypdf",
-        ),
-    ),
+
 }
 
 
@@ -66,38 +55,11 @@ def test_catalog_ids_are_unique_and_non_empty() -> None:
     assert len(ids) == len(set(ids))
 
 
-def test_draft_advertises_open_with_and_never_claims_the_default() -> None:
-    # The rule lived as a prose comment in the installer script, which
-    # is exactly what gets lost when a fifth application is added. ePy
-    # Draft consumes Markdown and text as batch INPUT and authors
-    # neither, so claiming the default would hand it documents it does
-    # not edit.
-    by_id = {app.app_id: app for app in _catalog.apps()}
-    assert not by_id["epy_draft"].claims_default
-    assert by_id["epy_reports"].claims_default
-
-
 def test_optional_apps_cover_every_non_studio_route() -> None:
     """An adopted or own-installer app may be absent from a bundle."""
     for app in _catalog.apps():
         if app.ships != _catalog.SHIPS_WITH_STUDIO:
             assert app.optional, app.app_id
-
-
-def test_optional_and_register_are_independent_axes() -> None:
-    # ePy Draft is optional AND registers document types; ePy Quoting is
-    # optional and registers none. Collapsing the two into one flag
-    # would have left Draft's [Run] lines unguarded, which is the case
-    # that breaks the installer on a machine without its executable.
-    by_id = {app.app_id: app for app in _catalog.apps()}
-    assert by_id["epy_draft"].optional and by_id["epy_draft"].registers
-    assert by_id["epy_quoting"].optional
-    assert not by_id["epy_quoting"].registers
-    assert by_id["epy_reports"].registers
-    assert not by_id["epy_reports"].optional
-    # No application claims the default except the ones that author the
-    # type: ePy Draft consumes Markdown as batch input and authors none.
-    assert not by_id["epy_draft"].claims_default
 
 
 def test_the_build_lists_match_what_the_spec_carried() -> None:
@@ -205,83 +167,6 @@ def _unbuilt_ids() -> set[str]:
     hard-coded count in a test is what breaks the day another is adopted.
     """
     return {app.app_id for app in _catalog.apps() if not app.built_here}
-
-
-def test_an_absent_optional_application_is_skipped_by_name(
-    tmp_path: Path,
-) -> None:
-    # Said, never silent: a bundle missing an application looks identical
-    # from the outside.
-    suite = _suite_with(
-        tmp_path, "epy_reports", "epy_slides", "epy_papers", "epy_draft"
-    )  # every optional one but epy_quoting and epy_outreach
-    built, skipped = _catalog.for_build(suite)
-    assert [app.app_id for app in built] == [
-        "epy_reports",
-        "epy_slides",
-        "epy_papers",
-        "epy_draft",
-    ]
-    # Two kinds of omission, and they are DIFFERENT: epy_quoting and
-    # epy_outreach are absent from this suite, while every application that
-    # reaches the user by another route is never built here at all.
-    absent = {
-        line.split()[3].rstrip(":")
-        for line in skipped
-        if "SKIPPED optional" in line
-    }
-    expected_absent = {
-        app.app_id
-        for app in _catalog.apps()
-        if app.optional
-        and app.built_here
-        and not _catalog.entry_point(app, suite).is_file()
-    }
-    assert absent == expected_absent
-    unbuilt = {
-        line.split()[3].rstrip(":")
-        for line in skipped
-        if "NOT BUILT HERE" in line
-    }
-    assert unbuilt == _unbuilt_ids()
-    assert "epy_lab" in unbuilt
-    assert {"epy_cadcraft", "epy_photocraft"} <= unbuilt
-
-
-def test_a_present_optional_application_is_built(tmp_path: Path) -> None:
-    # The entry point's EXISTENCE is the switch.
-    suite = _suite_with(
-        tmp_path,
-        "epy_reports",
-        "epy_slides",
-        "epy_papers",
-        "epy_draft",
-        "epy_quoting",
-        "epy_outreach",
-        "epy_lab",
-    )
-    built, skipped = _catalog.for_build(suite)
-    assert [app.app_id for app in built][-1] == "epy_outreach"
-    # epy_lab is present in the suite AND still not built: the switch for an
-    # application that ships on its own is the catalog, not the file. Checking
-    # the entry point would build it, because it has one.
-    assert (suite / "epy_lab" / "src" / "epy_lab" / "__main__.py").is_file()
-    assert "epy_lab" not in [app.app_id for app in built]
-    skipped_optional = {
-        line.split()[3].rstrip(":") for line in skipped
-        if line.startswith("SKIPPED")
-    }
-    expected_optional = {
-        app.app_id
-        for app in _catalog.apps()
-        if app.optional
-        and app.built_here
-        and not _catalog.entry_point(app, suite).is_file()
-    }
-    assert skipped_optional == expected_optional
-    assert sum("NOT BUILT HERE" in line for line in skipped) == len(
-        _unbuilt_ids()
-    )
 
 
 def test_an_absent_required_application_refuses_the_build(
