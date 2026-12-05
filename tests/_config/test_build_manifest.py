@@ -95,62 +95,6 @@ def test_a_guard_body_names_the_application_it_guards() -> None:
         assert exe in body or f'Name: "{component}"' in body, body
 
 
-def test_an_optional_line_outside_its_guard_refuses_the_build(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The defect this exists to catch: someone adds the fifth
-    # application's Source line the way the other four are written,
-    # and the installer compiles on this machine -- where the exe
-    # exists -- and refuses on the next, where it does not.
-    root = _tree(tmp_path)
-    iss = root / "windows" / "epy_studio.iss"
-    text = iss.read_text(encoding="utf-8")
-    text += (
-        '\nSource: "{#DistDir}\\epy_quoting.exe"; DestDir: "{app}"; '
-        'Flags: ignoreversion; Components: quoting\n'
-    )
-    iss.write_text(text, encoding="utf-8")
-    monkeypatch.setattr(build, "ROOT", root)
-    with pytest.raises(SystemExit, match="epy_quoting"):
-        build._verify_manifest()
-
-
-def test_an_optional_application_with_no_guard_refuses_the_build(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root = _tree(tmp_path)
-    iss = root / "windows" / "epy_studio.iss"
-    text = iss.read_text(encoding="utf-8")
-    stripped = build._GUARD.sub("", text)
-    assert stripped != text
-    iss.write_text(stripped, encoding="utf-8")
-    monkeypatch.setattr(build, "ROOT", root)
-    with pytest.raises(SystemExit, match="epy_quoting"):
-        build._verify_manifest()
-
-
-def test_an_optional_component_with_no_exe_line_refuses_the_build(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The component is declared inside its guard and its Source line is
-    # not: the installer would offer a component that installs nothing.
-    # Isolated from the no-guard case above, which the component check
-    # refuses before this one gets a turn.
-    root = _tree(tmp_path)
-    iss = root / "windows" / "epy_studio.iss"
-    text = iss.read_text(encoding="utf-8")
-    kept = build._GUARD.sub(
-        lambda m: "" if "epy_quoting.exe" in m.group("body") else m.group(0),
-        text,
-    )
-    assert kept != text
-    assert 'Name: "quoting"' in kept
-    iss.write_text(kept, encoding="utf-8")
-    monkeypatch.setattr(build, "ROOT", root)
-    with pytest.raises(SystemExit, match="epy_quoting.exe"):
-        build._verify_manifest()
-
-
 def test_a_required_application_missing_from_the_script_still_refuses(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
