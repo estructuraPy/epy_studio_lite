@@ -43,11 +43,12 @@ def test_the_manifest_promises_what_the_catalog_can_carry() -> None:
     assert set(ids) <= known
 
 
-def test_the_current_promise_includes_the_private_editor() -> None:
-    # ePy Draft is optional to the BUILD, because its repository is
-    # private, and promised by this RELEASE. Those are the two different
-    # questions the manifest exists to keep apart.
-    assert "epy_draft" in verify_release.promised()
+def test_the_current_promise_includes_the_public_apps() -> None:
+    # The Lite bundle promises only the public applications; the private
+    # ones ship with the complete ePy Studio.
+    promised = set(verify_release.promised())
+    assert {"epy_reports", "epy_slides", "epy_papers"} <= promised
+    assert "epy_draft" not in promised
 
 
 def test_a_complete_bundle_passes(tmp_path: Path, capsys) -> None:
