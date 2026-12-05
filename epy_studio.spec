@@ -153,8 +153,19 @@ def _app_hidden(
     # the in-function import.
     hidden += ["PIL", "PIL.Image"]
     # The assistant is imported from a function in each app's
-    # epy_studio_connect wrapper; keep the shared header import named.
-    hidden += ["epy_export._ui.app_header"]
+    # epy_studio_connect wrapper. The panel itself lives in epy_draft, so
+    # the Lite carries those modules (not the epy_draft editor) or the
+    # assistant disappears from every public app.
+    hidden += [
+        "epy_draft._core._assistant",
+        "epy_draft._ui.assistant",
+        "epy_draft.epy_studio_connect.chat",
+        "epy_export._ui.app_header",
+        "keyring",
+        "keyring.backends",
+        "yaml",
+        "pypdf",
+    ]
     return hidden
 
 
@@ -231,6 +242,13 @@ def _icon_for(app) -> str | None:
     return _icon("epy_reports", "assets_build", "epy_reports.ico")
 
 
+def _assistant_assets() -> list[tuple[str, str]]:
+    """The shared assistant panel lives in epy_draft; bundle its config."""
+    if not (_SUITE / "epy_draft" / "src" / "epy_draft").is_dir():
+        return []
+    return _app_assets("epy_draft")
+
+
 a_launcher = Analysis(
     [str(_ROOT / "src" / "epy_studio" / "__main__.py")],
     pathex=[str(_ROOT / "src"), str(_SUITE / "epy_export" / "src")],
@@ -239,10 +257,12 @@ a_launcher = Analysis(
     # carry it produces an empty selector that looks like a broken
     # install rather than a broken build -- which is why the loader
     # raises instead of defaulting.
-    datas=[(
-        str(_ROOT / "src" / "epy_studio" / "_config" / "apps.epyson"),
-        "epy_studio/_config",
-    )],
+    datas=[
+        (
+            str(_ROOT / "src" / "epy_studio" / "_config" / "apps.epyson"),
+            "epy_studio/_config",
+        )
+    ] + _assistant_assets(),
     # _assoc was a top-level module on sys.path, where any collision
     # shadowed it silently. It is epy_studio._core.winreg_assoc now and
     # the dependency graph can see it.
