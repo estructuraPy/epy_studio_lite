@@ -159,7 +159,7 @@ def _app_hidden(
     hidden += [
         "epy_draft._core._assistant",
         "epy_draft._ui.assistant",
-        "epy_draft.epy_studio_connect.chat",
+        "epy_draft.epy_suite_connect.chat",
         "epy_export._ui.app_header",
         "keyring",
         "keyring.backends",
