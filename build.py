@@ -378,6 +378,19 @@ def _verify_manifest() -> None:
             f"a stale value overwrites the previous release's artifact"
         )
 
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    declared_version = re.search(r'(?m)^version = "([^"]+)"', pyproject)
+    if (
+        declared_version
+        and ours
+        and declared_version.group(1) != ours.group(1)
+    ):
+        problems.append(
+            f"pyproject version is {declared_version.group(1)} and "
+            f"__version__ is {ours.group(1)}; the package metadata "
+            f"would contradict the release"
+        )
+
     if problems:
         raise SystemExit(
             "refusing to build -- the installer and the catalog disagree:\n  "
