@@ -123,7 +123,7 @@ def _app_assets(pkg: str) -> list[tuple[str, str]]:
     under _assets, so nothing changes for them. Two apps did lose files
     to the narrower walk -- epy_papers/_config/_data/journals.json, the
     50-journal profile catalog its export path is built around, and all
-    five of epy_draft's .epyson catalogs, without which its loader
+    five of epy_agent's .epyson catalogs, without which its loader
     raises on first use rather than defaulting.
     """
     config = _SUITE / pkg / "src" / pkg / "_config"
@@ -153,13 +153,13 @@ def _app_hidden(
     # the in-function import.
     hidden += ["PIL", "PIL.Image"]
     # The assistant is imported from a function in each app's
-    # epy_studio_connect wrapper. The panel itself lives in epy_draft, so
+    # epy_studio_connect wrapper. The panel itself lives in epy_agent, so
     # the Lite carries those modules (not the epy_draft editor) or the
     # assistant disappears from every public app.
     hidden += [
-        "epy_draft._core._assistant",
-        "epy_draft._ui.assistant",
-        "epy_draft.epy_suite_connect.chat",
+        "epy_agent._core.assistant",
+        "epy_agent._ui.assistant",
+        "epy_agent._chat",
         "epy_export._ui.app_header",
         "keyring",
         "keyring.backends",
@@ -243,10 +243,10 @@ def _icon_for(app) -> str | None:
 
 
 def _assistant_assets() -> list[tuple[str, str]]:
-    """The shared assistant panel lives in epy_draft; bundle its config."""
-    if not (_SUITE / "epy_draft" / "src" / "epy_draft").is_dir():
+    """The shared assistant panel lives in epy_agent; bundle its config."""
+    if not (_SUITE / "epy_agent" / "src" / "epy_agent").is_dir():
         return []
-    return _app_assets("epy_draft")
+    return _app_assets("epy_agent")
 
 
 a_launcher = Analysis(
