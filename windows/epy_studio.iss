@@ -24,7 +24,7 @@
 
 #define AppName "ePy Studio Lite"
 #define AppDirName "epy_studio_lite"
-#define AppVersion "0.1.1"
+#define AppVersion "0.1.2"
 #define AppPublisher "Ing. Angel Navarro-Mora M.Sc."
 #define AppURL "https://github.com/estructuraPy/epy_studio"
 #define AppId "{{8B4E2C71-9D3A-4F52-A1B7-6C5D0E8F2A93}}"

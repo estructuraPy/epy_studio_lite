@@ -15,11 +15,11 @@
   "_tags_note": "The tags carried by the 0.11.4 release. epy_docs is the commercial add-on installed beside Studio; it is not bundled. The installer build still clones the siblings' main branches; these pins are the release record until the build reads them directly.",
   "release_tags": {
     "epy_export": "v0.5.1",
-    "epy_reports": "v0.8.0",
-    "epy_slides": "v0.6.0",
-    "epy_papers": "v0.6.0",
-    "epy_books": "v0.1.2",
-    "epy_project": "v0.3.0",
+    "epy_reports": "v0.8.1",
+    "epy_slides": "v0.6.1",
+    "epy_papers": "v0.6.1",
+    "epy_books": "v0.1.3",
+    "epy_project": "v0.3.1",
     "epy_docs": "v1.3.2"
   }
 }
