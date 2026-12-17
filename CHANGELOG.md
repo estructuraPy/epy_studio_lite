@@ -32,6 +32,8 @@ The format is based on Keep a Changelog and Semantic Versioning.
 
 - Absolute paths from the author's machine in the `_packaging` scripts and
   in `install_and_verify.ps1`; they read `EPY_SUITE_ROOT` and `EPY_PYTHON`.
+- The contact address and profile link from the i18n allowlist
+  (`test_i18n.py` and its synced block); no interface here renders them.
 
 ## [0.1.4] — 2026-12-08
 
