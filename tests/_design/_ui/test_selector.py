@@ -1178,3 +1178,82 @@ def test_the_first_guide_step_points_at_the_application_cards(qt_app) -> None:
     window._go_step(0)
     assert "application card" in window.statusBar().currentMessage()
     assert window._assistant_context()["current_step"] == 0
+
+
+def test_the_assistant_is_optional(qt_app, monkeypatch) -> None:
+    import builtins
+
+    real = builtins.__import__
+
+    def refuse(name, *args, **kwargs):
+        if name.startswith("epy_agent"):
+            raise ImportError(name)
+        return real(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", refuse)
+    from epy_studio._design._ui.selector import build_window
+
+    assert build_window([], backend=Backend(), language="en").assistant is None
+
+
+def test_no_assistant_without_its_panel(qt_app, monkeypatch) -> None:
+    from epy_agent import epy_suite_connect as epy_agent
+
+    monkeypatch.setattr(epy_agent, "panel_available", lambda: False)
+    from epy_studio._design._ui.selector import build_window
+
+    assert build_window([], backend=Backend(), language="en").assistant is None
+
+
+def test_an_icon_file_qt_cannot_read_is_no_icon(
+    qt_app, tmp_path, scratch_registry, monkeypatch
+) -> None:
+    # A candidate that exists but holds no image is skipped, not shown
+    # as a blank badge; the next root is tried, then the letter badge.
+    from dataclasses import replace
+
+    from epy_studio._core._backends import Backend
+    from epy_studio._design._ui import selector
+
+    app = next(item for item in selector.apps() if item.icon)
+    monkeypatch.setattr(
+        selector,
+        "__file__",
+        str(
+            tmp_path
+            / "suite"
+            / "src"
+            / "epy_studio"
+            / "_design"
+            / "_ui"
+            / "selector.py"
+        ),
+    )
+    broken = tmp_path / app.app_id / "src" / app.app_id / "broken.ico"
+    broken.parent.mkdir(parents=True)
+    broken.write_bytes(b"not an image")
+    window = selector.build_window([], backend=Backend(), language="en")
+    try:
+        probe = replace(app, icon="broken.ico")
+        assert window._app_icon(probe, tmp_path / "absent.exe") is None
+    finally:
+        window.close()
+
+
+def test_a_private_application_is_tagged_on_its_card(
+    qt_app, tmp_path, scratch_registry
+) -> None:
+    from dataclasses import replace
+
+    from PySide6.QtWidgets import QLabel
+
+    from epy_studio._core._backends import Backend
+    from epy_studio._design._ui import selector
+
+    app = replace(next(iter(selector.apps())), private=True)
+    window = selector.build_window([], backend=Backend(), language="en")
+    try:
+        card = window._app_card(tmp_path, app)
+        assert "Private" in [item.text() for item in card.findChildren(QLabel)]
+    finally:
+        window.close()

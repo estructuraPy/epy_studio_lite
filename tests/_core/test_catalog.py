@@ -860,3 +860,171 @@ def test_the_manifest_is_rule_13_shaped() -> None:
     assert data["version"].count(".") == 2
     assert len(data["description"]) >= 20
     assert data["audit_status"]
+
+
+# ---------------------------------------------------------------------------
+# An application that ships on its own installer, and the registry it leaves.
+# ---------------------------------------------------------------------------
+
+
+def _own(register: str = "none", appid: str = "{GUID}"):
+    return _catalog.App(
+        app_id="probe",
+        display="Probe",
+        description="d",
+        component="",
+        register=register,
+        optional=True,
+        ships=_catalog.SHIPS_OWN_INSTALLER,
+        own_install_appid=appid,
+    )
+
+
+_GUID = "{3C1F6B2E-9A74-4E0D-8B5A-6F2D1C0E7A91}"
+_KEY = (
+    r"Software\Microsoft\Windows\CurrentVersion\Uninstall" rf"\{_GUID}_is1"
+)
+
+
+class _FakeWinreg:
+    """Just the names ``_uninstall_location`` uses, keyed by (hive, key)."""
+
+    HKEY_CURRENT_USER = 0
+    HKEY_LOCAL_MACHINE = 1
+
+    def __init__(self, entries: dict[tuple[int, str], str]) -> None:
+        self._entries = entries
+
+    def OpenKey(self, root, key):  # noqa: N802 - winreg's own spelling
+        if (root, key) not in self._entries:
+            raise OSError(2, "no such key")
+        return _FakeKey(self._entries[(root, key)])
+
+    @staticmethod
+    def QueryValueEx(handle, name):  # noqa: N802 - winreg's own spelling
+        if name != "InstallLocation":
+            raise OSError(2, "no such value")
+        return handle.value, 1
+
+
+class _FakeKey:
+    def __init__(self, value: str) -> None:
+        self.value = value
+
+    def __enter__(self) -> _FakeKey:
+        return self
+
+    def __exit__(self, *_exc: object) -> bool:
+        return False
+
+
+def _catalog_with(monkeypatch, tmp_path, **changes) -> None:
+    data = json.loads(_catalog.catalog_path().read_text(encoding="utf-8"))
+    data["apps"][0].update(changes)
+    path = tmp_path / "apps.epyson"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(_catalog, "catalog_path", lambda: path)
+
+
+def test_only_a_default_registration_claims_the_default() -> None:
+    assert _own(register="default").claims_default
+    assert not _own(register="none").claims_default
+
+
+def test_an_unknown_ships_mode_is_refused_rather_than_defaulted(
+    monkeypatch, tmp_path
+) -> None:
+    _catalog_with(monkeypatch, tmp_path, ships="someday")
+    with pytest.raises(ValueError, match="ships is 'someday'"):
+        _catalog.apps()
+
+
+def test_shipping_on_its_own_without_an_appid_is_refused(
+    monkeypatch, tmp_path
+) -> None:
+    _catalog_with(
+        monkeypatch,
+        tmp_path,
+        ships=_catalog.SHIPS_OWN_INSTALLER,
+        own_install_appid="",
+    )
+    with pytest.raises(ValueError, match="needs own_install_appid"):
+        _catalog.apps()
+
+
+def test_the_declared_default_folder_is_the_second_route(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(_catalog, "_uninstall_location", lambda _a: None)
+    app = _own()
+    assert _catalog.installed_exe(app) is None
+    folder = tmp_path / "Programs" / "probe"
+    folder.mkdir(parents=True)
+    (folder / "probe.exe").write_bytes(b"MZ")
+    assert _catalog.installed_exe(app) == folder / "probe.exe"
+
+
+def test_the_recorded_location_wins_and_a_stale_one_falls_through(
+    monkeypatch, tmp_path
+) -> None:
+    chosen = tmp_path / "elsewhere"
+    chosen.mkdir()
+    (chosen / "probe.exe").write_bytes(b"MZ")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(_catalog, "_uninstall_location", lambda _a: chosen)
+    assert _catalog.installed_exe(_own()) == chosen / "probe.exe"
+    stale = tmp_path / "gone"
+    stale.mkdir()
+    monkeypatch.setattr(_catalog, "_uninstall_location", lambda _a: stale)
+    assert _catalog.installed_exe(_own()) is None
+
+
+def test_no_localappdata_is_not_a_crash(monkeypatch) -> None:
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    monkeypatch.setattr(_catalog, "_uninstall_location", lambda _a: None)
+    assert _catalog._own_install_dirs(_own()) == ()
+
+
+def test_an_empty_appid_asks_the_registry_nothing() -> None:
+    assert _catalog._uninstall_location("") is None
+
+
+def test_a_recorded_location_is_read_back_from_either_hive(
+    monkeypatch, tmp_path
+) -> None:
+    for hive in (0, 1):
+        monkeypatch.setitem(
+            sys.modules,
+            "winreg",
+            _FakeWinreg({(hive, _KEY): str(tmp_path)}),
+        )
+        assert _catalog._uninstall_location(_GUID) == tmp_path
+
+
+def test_a_key_that_records_nothing_or_is_absent_reads_as_absent(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setitem(
+        sys.modules, "winreg", _FakeWinreg({(0, _KEY): ""})
+    )
+    assert _catalog._uninstall_location(_GUID) is None
+    wrong = _KEY.removesuffix("_is1")
+    monkeypatch.setitem(
+        sys.modules, "winreg", _FakeWinreg({(0, wrong): str(tmp_path)})
+    )
+    assert _catalog._uninstall_location(_GUID) is None
+
+
+def test_a_platform_without_winreg_reads_as_absent(monkeypatch) -> None:
+    import builtins
+
+    real = builtins.__import__
+
+    def refuse(name, *args, **kwargs):
+        if name == "winreg":
+            raise ImportError("no winreg here")
+        return real(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", refuse)
+    assert _catalog._uninstall_location(_GUID) is None
