@@ -1203,10 +1203,9 @@ def test_no_assistant_without_its_panel(qt_app, monkeypatch) -> None:
     import types
 
     door = types.ModuleType("epy_agent.epy_suite_connect")
-    door.AssistantPanel = object
-    door.panel_available = lambda: False
+    vars(door).update(AssistantPanel=object, panel_available=lambda: False)
     package = types.ModuleType("epy_agent")
-    package.epy_suite_connect = door
+    vars(package).update(epy_suite_connect=door)
     monkeypatch.setitem(sys.modules, "epy_agent", package)
     monkeypatch.setitem(sys.modules, "epy_agent.epy_suite_connect", door)
     from epy_studio._design._ui.selector import build_window

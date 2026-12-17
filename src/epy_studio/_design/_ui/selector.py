@@ -708,7 +708,9 @@ def build_window(
 
             self.assistant = None
             try:
-                from epy_agent.epy_suite_connect import (  # noqa: PLC0415
+                # epy_agent is optional and undeclared; ImportError is the
+                # expected answer on an install without it.
+                from epy_agent.epy_suite_connect import (  # noqa: PLC0415  # pyright: ignore[reportMissingImports]
                     AssistantPanel,
                     panel_available,
                 )
