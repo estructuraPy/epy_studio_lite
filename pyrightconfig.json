@@ -9,8 +9,9 @@
     "examples",
     "src/*/epy_suite_connect/_packaging"
   ],
-  "_extraPaths_note": "The build-support scripts are imported the way they run: probe_installed.py and verify_release.py put this directory on sys.path themselves, and their tests do the same. Without it pyright cannot resolve an import that works at run time.",
+  "_extraPaths_note": "src comes first so the package named epy_studio resolves to this repository and not to the suite's own epy_studio on PYTHONPATH. The build-support scripts are imported the way they run: probe_installed.py and verify_release.py put this directory on sys.path themselves, and their tests do the same. Without it pyright cannot resolve an import that works at run time.",
   "extraPaths": [
+    "src",
     "windows/build_support"
   ],
   "typeCheckingMode": "standard",
