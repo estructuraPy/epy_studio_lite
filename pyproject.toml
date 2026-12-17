@@ -12,8 +12,8 @@ requires-python = ">=3.10"
 license = { text = "MIT" }
 classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = [
-    "epy_export>=0.5.1",
-    "epy_kepygit>=0.1.0",
+    "epy_export @ git+https://github.com/estructuraPy/epy_export.git@d1df50581f6397b374c93ea62230d3e3366ea0e8",
+    "epy_kepygit @ git+https://github.com/estructuraPy/epy_kepygit.git@19b350c873f6079db82a541eb3afef0c0a423d2d",
     "PySide6>=6.6",
 ]
 
@@ -25,6 +25,14 @@ dependencies = [
 #
 # epy_export IS a dependency: a library, not an application, and the
 # one place the organisation name of every settings scope lives.
+#
+# Both suite libraries are pinned to a commit, not floored by version.
+# The floor used to read epy_export>=0.5.1, but this code imports
+# PackageError and provider_prefs, which the v0.5.1 tag does not
+# define, while epy_export main still calls itself 0.5.1: no version
+# number tells the two apart, and 54 tests failed against the tag.
+# Move these pins to a version floor once each library publishes a
+# release that carries what is imported here.
 
 [project.optional-dependencies]
 dev = [
@@ -40,6 +48,11 @@ epy_studio = "epy_studio._design._ui.launcher:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/epy_studio"]
+
+# The commit pins above are PEP 508 direct references; hatchling
+# refuses them unless told they are deliberate.
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.ruff]
 extend-exclude = ["src/*/epy_suite_connect/_packaging", ".claude"]
