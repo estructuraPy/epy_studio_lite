@@ -152,10 +152,9 @@ VISIBLE: dict[str, tuple[int, ...]] = {
 #: Literal -> why it is not translated. Reviewed with the gate itself.
 ALLOWED: dict[str, str] = {
     "<b>Ing. Angel Navarro-Mora M.Sc.</b>": "a person's name",
-    '<a href="mailto:102553393+ingahnavarro@users.noreply.github.com">'
-    "102553393+ingahnavarro@users.noreply.github.com</a>": "an address",
-    '<a href="https://www.linkedin.com/in/ahnavarro">'
-    "linkedin.com/in/ahnavarro</a>": "a link",
+    # The suite's contact address and profile link are left out here:
+    # no interface file in this repository renders them, and the
+    # public snapshot carries no personal contact data.
     '<a href="https://www.anmingenieria.com/">ANM Ingeniería</a>'
     " / estructuraPy © 2026, Costa Rica": "a company name and a notice",
     "def f(x): return x": "a code sample, rendered as code",
