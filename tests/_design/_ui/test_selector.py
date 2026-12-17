@@ -1197,9 +1197,18 @@ def test_the_assistant_is_optional(qt_app, monkeypatch) -> None:
 
 
 def test_no_assistant_without_its_panel(qt_app, monkeypatch) -> None:
-    from epy_agent import epy_suite_connect as epy_agent
+    # epy_agent is an optional sibling that pyproject does not declare,
+    # so CI never installs it. A stand-in door that imports but reports
+    # no panel exercises the same branch without the real package.
+    import types
 
-    monkeypatch.setattr(epy_agent, "panel_available", lambda: False)
+    door = types.ModuleType("epy_agent.epy_suite_connect")
+    door.AssistantPanel = object
+    door.panel_available = lambda: False
+    package = types.ModuleType("epy_agent")
+    package.epy_suite_connect = door
+    monkeypatch.setitem(sys.modules, "epy_agent", package)
+    monkeypatch.setitem(sys.modules, "epy_agent.epy_suite_connect", door)
     from epy_studio._design._ui.selector import build_window
 
     assert build_window([], backend=Backend(), language="en").assistant is None
