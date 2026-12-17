@@ -26,6 +26,9 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 SPEC = ROOT / "epy_studio.spec"
+# The application catalog, relative to ROOT. Joined at call time, not
+# here, so a test that points ROOT at a scratch tree reads that tree.
+CATALOG_PARTS = ("src", "epy_studio", "_config", "_settings", "apps.epyson")
 APP_NAME = "epy_studio"
 BUILD_SUPPORT = ROOT / "windows" / "build_support"
 sys.path.insert(0, str(BUILD_SUPPORT))
@@ -213,9 +216,7 @@ def _verify_shipped_fixes(target: Path) -> None:
 def _catalog_apps() -> list[dict[str, object]]:
     """Return the catalog's entries as written."""
     catalog = json.loads(
-        (ROOT / "src" / "epy_studio" / "_config" / "_settings" / "apps.epyson").read_text(
-            encoding="utf-8"
-        )
+        ROOT.joinpath(*CATALOG_PARTS).read_text(encoding="utf-8")
     )
     return list(catalog["apps"])
 
@@ -283,9 +284,7 @@ def _verify_manifest() -> None:
             that lies is already this script's idiom for the Qt runtime.
     """
     catalog = json.loads(
-        (ROOT / "src" / "epy_studio" / "_config" / "_settings" / "apps.epyson").read_text(
-            encoding="utf-8"
-        )
+        ROOT.joinpath(*CATALOG_PARTS).read_text(encoding="utf-8")
     )
     iss = (ROOT / "windows" / "epy_studio.iss").read_text(
         encoding="utf-8", errors="replace"
