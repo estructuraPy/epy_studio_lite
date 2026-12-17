@@ -26,10 +26,13 @@ from __future__ import annotations
 import argparse
 import ast
 import re
+import os
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\ingah\estructuraPy")
+# The suite root: EPY_SUITE_ROOT when set, else the folder that holds
+# this repository (src/epy_studio/epy_suite_connect/_packaging -> 5 up).
+ROOT = Path(os.environ.get("EPY_SUITE_ROOT") or Path(__file__).resolve().parents[5])
 
 # Every sibling repo that carries a housekeeper. Discovery is by glob rather
 # than a hardcoded list: the hardcoded list in the Rule 13 injector silently

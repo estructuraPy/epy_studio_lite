@@ -37,7 +37,13 @@ $target = if ($recorded) {
 } else {
     Join-Path $env:LOCALAPPDATA "Programs\epy_studio"
 }
-$python = "C:\Users\ingah\miniforge3\python.exe"
+# The interpreter that runs the verifiers: EPY_PYTHON when set, else the
+# first python on PATH. A hard-coded path tied this script to one machine.
+$python = if ($env:EPY_PYTHON) {
+    $env:EPY_PYTHON
+} else {
+    (Get-Command python -ErrorAction Stop).Source
+}
 
 if (-not (Test-Path (Join-Path $root "dist\epy_studio\epy_studio.exe"))) {
     throw "dist\epy_studio is not built; run build.py first."

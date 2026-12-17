@@ -76,9 +76,10 @@ Only location-dependent code was touched; no logic was changed.
   first template copy; it now resolves `_tooling/templates` relative to its own
   file, and `REPO_ROOT` is derived instead of hardcoded.
 
-The remaining scripts still carry `ROOT = Path(r"C:\Users\ingah\estructuraPy")`
-as they did before the move. That is pre-existing and out of scope for the
-rescue, but it is the obvious next cleanup.
+The `*_xsuite.py` scripts used to carry the author's machine path as
+`ROOT`. They now read the suite root from `EPY_SUITE_ROOT` and fall back
+to the folder that holds this repository, which is the same directory on
+a checkout laid out as the suite expects.
 
 ## Known stale references — NOT fixed here
 

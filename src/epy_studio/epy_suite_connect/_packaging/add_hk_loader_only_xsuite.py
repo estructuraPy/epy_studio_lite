@@ -29,10 +29,13 @@ from __future__ import annotations
 
 import argparse
 import re
+import os
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\ingah\estructuraPy")
+# The suite root: EPY_SUITE_ROOT when set, else the folder that holds
+# this repository (src/epy_studio/epy_suite_connect/_packaging -> 5 up).
+ROOT = Path(os.environ.get("EPY_SUITE_ROOT") or Path(__file__).resolve().parents[5])
 LIBS = [
     "epy_analysis", "epy_bridges", "epy_buildings", "epy_compose",
     "epy_concrete", "epy_connections", "epy_geotechnical", "epy_houses",

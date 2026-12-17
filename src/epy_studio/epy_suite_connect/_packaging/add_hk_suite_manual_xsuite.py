@@ -24,10 +24,13 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\ingah\estructuraPy")
+# The suite root: EPY_SUITE_ROOT when set, else the folder that holds
+# this repository (src/epy_studio/epy_suite_connect/_packaging -> 5 up).
+ROOT = Path(os.environ.get("EPY_SUITE_ROOT") or Path(__file__).resolve().parents[5])
 
 _MARKER = "suite_manual_block.py"
 _STRICT_VAR = "suite_manual_violations"

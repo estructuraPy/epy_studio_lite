@@ -24,10 +24,13 @@ from __future__ import annotations
 import argparse
 import ast
 import re
+import os
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\ingah\estructuraPy")
+# The suite root: EPY_SUITE_ROOT when set, else the folder that holds
+# this repository (src/epy_studio/epy_suite_connect/_packaging -> 5 up).
+ROOT = Path(os.environ.get("EPY_SUITE_ROOT") or Path(__file__).resolve().parents[5])
 LIBS = [
     # "epy_plotter" only worked via Windows case-insensitivity (the directory
     # is `ePy_plotter`; a case-sensitive runner would skip it) and "epy_suite"
