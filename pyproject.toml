@@ -30,7 +30,8 @@ dependencies = [
 # The floor used to read epy_export>=0.5.1, but this code imports
 # PackageError and provider_prefs, which the v0.5.1 tag does not
 # define, while epy_export main still calls itself 0.5.1: no version
-# number tells the two apart, and 54 tests failed against the tag.
+# number tells the two apart. Against the tag, 53 tests failed on that
+# import and one test module did not even collect.
 # Move these pins to a version floor once each library publishes a
 # release that carries what is imported here.
 
