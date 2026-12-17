@@ -260,7 +260,12 @@ def download_page(app: App) -> str:
 
 def catalog_path() -> Path:
     """Return the catalog file, frozen or from source."""
-    return Path(__file__).resolve().parent.parent / "_config" / "apps.epyson"
+    return (
+        Path(__file__).resolve().parent.parent
+        / "_config"
+        / "_settings"
+        / "apps.epyson"
+    )
 
 
 def apps() -> tuple[App, ...]:

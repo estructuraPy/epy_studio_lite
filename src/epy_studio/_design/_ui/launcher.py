@@ -70,7 +70,8 @@ def offer_registration() -> str:
     from PySide6.QtCore import QSettings  # noqa: PLC0415
     from PySide6.QtWidgets import QMessageBox  # noqa: PLC0415
 
-    from ._core import _i18n, winreg_assoc  # noqa: PLC0415
+    from ..._core import _i18n  # noqa: PLC0415
+    from ..._core import _winreg_assoc as winreg_assoc
 
     # A checkout must never write the registry: the command it would
     # store points at the interpreter, not at an installed bundle.
@@ -83,7 +84,7 @@ def offer_registration() -> str:
         return "skipped"
 
     answer = QMessageBox.question(
-        None,
+        None,  # pyright: ignore[reportArgumentType] -- Qt accepts a null parent; the PySide6 stub types it QWidget
         _i18n.tr("ePy Studio"),
         _i18n.tr(
             "ePy Studio is not set up to open your documents. Add it to "
@@ -117,7 +118,7 @@ def _register_siblings() -> list[str]:
     """
     import subprocess  # noqa: PLC0415
 
-    from ._core._catalog import apps, installed_exe  # noqa: PLC0415
+    from ..._core._catalog import apps, installed_exe  # noqa: PLC0415
 
     started: list[str] = []
     for app in apps():
@@ -152,7 +153,7 @@ def run_cli(argv: list[str]) -> int | None:
         An exit code when a CLI mode ran, None when the GUI should
         start.
     """
-    from ._core import winreg_assoc  # noqa: PLC0415
+    from ..._core import _winreg_assoc as winreg_assoc  # noqa: PLC0415
 
     if "--register" in argv:
         for line in winreg_assoc.register(
@@ -186,7 +187,7 @@ def main() -> int:
 
     from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
-    from ._ui.selector import build_window  # noqa: PLC0415
+    from .selector import build_window  # noqa: PLC0415
 
     files = [item for item in argv if not item.startswith("-")]
     app = QApplication(sys.argv)

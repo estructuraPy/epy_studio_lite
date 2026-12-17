@@ -249,8 +249,22 @@ def _assistant_assets() -> list[tuple[str, str]]:
     return _app_assets("epy_agent")
 
 
+# The launcher has no ``__main__.py``: it is entered through the script its
+# pyproject declares. PyInstaller needs a file, so a stub that calls that
+# entry is generated beside the build output.
+_ENTRY_DIR = _ROOT / "build" / "entry"
+_ENTRY_DIR.mkdir(parents=True, exist_ok=True)
+_ENTRY = _ENTRY_DIR / "epy_studio_entry.py"
+_ENTRY.write_text(
+    "from epy_studio._design._ui.launcher import main\n\n"
+    'if __name__ == "__main__":\n    main()\n',
+    encoding="utf-8",
+)
+
+_MEDIA = _ROOT / "src" / "epy_studio" / "_config" / "_media"
+
 a_launcher = Analysis(
-    [str(_ROOT / "src" / "epy_studio" / "__main__.py")],
+    [str(_ENTRY)],
     pathex=[str(_ROOT / "src"), str(_SUITE / "epy_export" / "src")],
     binaries=[],
     # The application catalog. It is DATA, and a build that does not
@@ -259,14 +273,20 @@ a_launcher = Analysis(
     # raises instead of defaulting.
     datas=[
         (
-            str(_ROOT / "src" / "epy_studio" / "_config" / "apps.epyson"),
-            "epy_studio/_config",
+            str(
+                _ROOT / "src" / "epy_studio" / "_config" / "_settings" / name
+            ),
+            "epy_studio/_config/_settings",
         )
+        for name in ("apps.epyson", "workflow.epyson")
     ] + _assistant_assets(),
     # _assoc was a top-level module on sys.path, where any collision
-    # shadowed it silently. It is epy_studio._core.winreg_assoc now and
+    # shadowed it silently. It is epy_studio._core._winreg_assoc now and
     # the dependency graph can see it.
-    hiddenimports=[],
+    # The project package (.zepy) is sealed by epy_export, which reads the
+    # project store through epy_kepygit by name: nothing imports it
+    # statically, so it is declared here.
+    hiddenimports=["epy_kepygit", "epy_kepygit.epy_suite_connect"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -337,9 +357,7 @@ _app_collect = [
     for app_exe, (_, a) in zip(_exes, _analyses)
     for item in (app_exe, a.binaries, a.datas)
 ]
-exe_launcher = _exe(
-    a_launcher, "epy_studio", _icon("epy_studio", "assets_build", "epy_studio.ico")
-)
+exe_launcher = _exe(a_launcher, "epy_studio", str(_MEDIA / "epy_studio.ico"))
 
 coll = COLLECT(  # noqa: F821
     exe_launcher,

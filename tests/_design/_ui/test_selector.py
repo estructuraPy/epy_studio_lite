@@ -33,7 +33,7 @@ def _labels(window) -> list[str]:
 
 
 def test_the_window_builds_in_english(qt_app) -> None:
-    from epy_studio._ui.selector import build_window
+    from epy_studio._design._ui.selector import build_window
 
     texts = _labels(build_window([], backend=Backend(), language="en"))
     assert "Choose the editor for your document:" in texts
@@ -41,7 +41,7 @@ def test_the_window_builds_in_english(qt_app) -> None:
 
 
 def test_the_window_builds_in_spanish(qt_app) -> None:
-    from epy_studio._ui.selector import build_window
+    from epy_studio._design._ui.selector import build_window
 
     texts = _labels(build_window([], backend=Backend(), language="es"))
     assert "Elija el editor para su documento:" in texts
@@ -54,7 +54,7 @@ def test_a_caller_that_names_a_language_is_not_overridden(qt_app) -> None:
     # language switch had its own choice overwritten on the very rebuild
     # meant to apply it. Caught by asking for English on a machine whose
     # stored choice is Spanish and getting Spanish.
-    from epy_studio._ui.selector import build_window
+    from epy_studio._design._ui.selector import build_window
 
     english = _labels(build_window([], backend=Backend(), language="en"))
     spanish = _labels(build_window([], backend=Backend(), language="es"))
@@ -64,7 +64,7 @@ def test_a_caller_that_names_a_language_is_not_overridden(qt_app) -> None:
 def test_a_document_argument_names_itself_in_the_subtitle(qt_app) -> None:
     # Handed a document (opened via the file association), the window
     # says which document rather than asking generically which editor.
-    from epy_studio._ui.selector import build_window
+    from epy_studio._design._ui.selector import build_window
 
     texts = _labels(
         build_window(["report.md"], backend=Backend(), language="en")
@@ -78,7 +78,7 @@ def test_every_required_application_gets_a_row(qt_app) -> None:
     # application is offered greyed: that is a custom install the user
     # could complete, and the row says how.
     from epy_studio._core._catalog import apps
-    from epy_studio._ui.selector import build_window
+    from epy_studio._design._ui.selector import build_window
 
     texts = _labels(build_window([], backend=Backend(), language="en"))
     for app in apps():
@@ -101,7 +101,7 @@ def test_an_optional_application_without_its_exe_is_not_offered(
         apps,
         installed_exe,
     )
-    from epy_studio._ui.selector import build_window
+    from epy_studio._design._ui.selector import build_window
 
     optional = [
         app
@@ -122,7 +122,7 @@ def test_an_optional_application_with_its_exe_is_offered(
     # The control: present, it gets its row like any other.
     from epy_studio._core import _catalog
     from epy_studio._core._catalog import apps
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     # An application that ships on its own is put where its OWN installer
     # would put it, not beside the launcher. Patching LOCALAPPDATA rather
@@ -185,7 +185,7 @@ def test_the_language_an_editor_stored_is_found(qt_app, ini_settings) -> None:
     # the first window kept asking what they had already answered.
     from epy_export import ORGANIZATION
 
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     ini_settings(ORGANIZATION, "epy_reports").setValue("language", "es")
     assert selector.preferred_language() == "es"
@@ -196,7 +196,7 @@ def test_the_unaccented_scope_studio_wrote_is_still_read(
 ) -> None:
     # Studio and epy_draft stored under the old spelling until today; a
     # selector that forgot that scope would ask again after the update.
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     ini_settings("ANM Ingenieria", "epy_studio").setValue("language", "es")
     assert selector.preferred_language() == "es"
@@ -205,7 +205,7 @@ def test_the_unaccented_scope_studio_wrote_is_still_read(
 def test_nothing_stored_falls_back_to_the_system_language(
     qt_app, ini_settings
 ) -> None:
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     assert selector.preferred_language() == "en"
 
@@ -219,7 +219,7 @@ def test_nothing_stored_falls_back_to_a_spanish_system_language(
     # of that same fallback still works, with its own locale.
     from PySide6 import QtCore
 
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     real = QtCore.QSettings
 
@@ -245,7 +245,7 @@ def test_the_organisation_is_not_spelt_inline() -> None:
     # cannot drift into two registry trees again.
     import inspect
 
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     source = inspect.getsource(selector)
     assert 'QSettings("ANM' not in source
@@ -274,7 +274,7 @@ def test_the_renderer_choice_appears_only_when_there_is_one(qt_app) -> None:
     from pathlib import Path
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui.selector import build_window
+    from epy_studio._design._ui.selector import build_window
 
     absent = build_window([], backend=Backend(), language="en")
     assert not any("ePy Docs" in text for text in _checkboxes(absent))
@@ -287,7 +287,7 @@ def test_the_renderer_choice_appears_only_when_there_is_one(qt_app) -> None:
 def test_the_choice_can_be_stored_and_read_back(qt_app, ini_settings) -> None:
     # set_docs_offered is the write side of docs_offered; nothing had
     # exercised it directly, only through the checkbox it backs.
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     selector.set_docs_offered(False)
     assert selector.docs_offered() is False
@@ -299,7 +299,7 @@ def test_the_choice_defaults_to_offering_it(monkeypatch) -> None:
     # Somebody who installed a commercial add-on installed it to use it.
     # Offering changes what is AVAILABLE; each application keeps its own
     # engine as the default, so nothing renders differently by itself.
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     class _Settings:
         def __init__(self, *args: object) -> None:
@@ -324,7 +324,7 @@ def test_the_choice_reaches_the_launched_application(
     from pathlib import Path
 
     from epy_studio._core._backends import ENV_PYTHON, Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     handed: dict[str, str] = {}
 
@@ -375,7 +375,7 @@ def test_the_window_does_not_wait_for_the_machine_to_answer(
     import time
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     def _slow() -> Backend:
         time.sleep(5)
@@ -427,7 +427,7 @@ def test_the_answer_reaches_the_strip_and_the_choice(
     from pathlib import Path
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     monkeypatch.setattr(selector, "detect_docs", lambda: Backend())
     window = selector.build_window([], language="en")
@@ -443,7 +443,7 @@ def test_a_caller_that_already_knows_never_asks(qt_app, monkeypatch) -> None:
     # already has. Detecting again would make every language change
     # cost what the first open cost.
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     def _refuse() -> Backend:
         raise AssertionError("asked the machine again")
@@ -465,7 +465,7 @@ def test_the_last_answer_is_used_at_once(qt_app, monkeypatch) -> None:
     from pathlib import Path
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     seen = Backend(python=Path("C:/py/python.exe"), version="1.4", quarto="q")
     monkeypatch.setattr(selector, "remembered_backend", lambda: seen)
@@ -490,7 +490,7 @@ def test_a_launch_never_waits_for_an_answer_we_already_have(
     from pathlib import Path
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     seen = Backend(python=Path("C:/py/python.exe"), version="1.4")
     monkeypatch.setattr(selector, "remembered_backend", lambda: seen)
@@ -518,7 +518,7 @@ def test_an_interpreter_that_is_gone_is_not_remembered(
     # cannot be reached is worse than asking again.
     from PySide6 import QtCore
 
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     real = QtCore.QSettings
     store = tmp_path / "scratch.ini"
@@ -546,7 +546,7 @@ def test_an_answer_we_were_handed_is_not_asked_for_again(
     from pathlib import Path
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     monkeypatch.setattr(selector.subprocess, "Popen", lambda *a, **k: None)
     known = Backend(python=Path("C:/py/python.exe"), version="1.4")
@@ -579,7 +579,7 @@ def test_a_launch_waits_for_a_pending_answer_it_was_not_handed(
     from pathlib import Path
 
     from epy_studio._core._backends import ENV_PYTHON, Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     real = Backend(python=Path("C:/py/python.exe"), version="9.9")
 
@@ -626,7 +626,7 @@ def test_choosing_a_language_stores_it_and_rebuilds_the_window(
     # through preferred_language() rather than through the (closed)
     # window itself.
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     window = selector.build_window([], backend=Backend(), language="en")
     window._set_language("es")
@@ -642,7 +642,7 @@ def test_what_the_machine_answered_is_remembered(
     from pathlib import Path
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     monkeypatch.setattr(selector, "detect_docs", lambda: Backend())
     window = selector.build_window([], language="en")
@@ -680,7 +680,7 @@ def test_an_adopted_app_without_its_exe_is_offered_to_install_or_locate(
     # optional application absent from disk is hidden is for OUR apps; an
     # adopted one carries Install/Locate instead.
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     monkeypatch.setattr(selector, "installed_exe", lambda _app: None)
     monkeypatch.setattr(selector, "load_external_paths", lambda: {})
@@ -694,7 +694,7 @@ def test_open_hands_the_url_to_the_browser(qt_app, monkeypatch) -> None:
     from PySide6 import QtGui
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     opened: list[str] = []
     monkeypatch.setattr(
@@ -717,7 +717,7 @@ def test_a_located_executable_is_remembered_and_found_again(
     qt_app, monkeypatch, tmp_path, scratch_registry
 ) -> None:
     from epy_studio._core._catalog import external_exe_env
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     exe = tmp_path / "cadcraft.exe"
     exe.write_bytes(b"MZ")
@@ -733,7 +733,7 @@ def test_a_located_executable_that_is_gone_is_dropped(
     qt_app, monkeypatch, tmp_path, scratch_registry
 ) -> None:
     from epy_studio._core._catalog import external_exe_env
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     monkeypatch.delenv(external_exe_env("cadcraft"), raising=False)
     selector.remember_external_path("epy_cadcraft", tmp_path / "gone.exe")
@@ -747,7 +747,7 @@ def test_locate_stores_the_choice_and_rebuilds_the_window(
 
     from epy_studio._core._backends import Backend
     from epy_studio._core._catalog import external_exe_env
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     exe = tmp_path / "cadcraft.exe"
     exe.write_bytes(b"MZ")
@@ -770,7 +770,7 @@ def test_locate_cancelled_changes_nothing(
 
     from epy_studio._core._backends import Backend
     from epy_studio._core._catalog import external_exe_env
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     monkeypatch.delenv(external_exe_env("cadcraft"), raising=False)
     monkeypatch.setattr(
@@ -788,7 +788,7 @@ def test_locate_cancelled_changes_nothing(
 
 
 def test_the_theme_is_stored_and_read_back(qt_app, ini_settings) -> None:
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     selector.remember_theme("technical")
     assert selector.current_theme() == "technical"
@@ -797,7 +797,7 @@ def test_the_theme_is_stored_and_read_back(qt_app, ini_settings) -> None:
 def test_an_unknown_stored_theme_falls_back(qt_app, ini_settings) -> None:
     from epy_export import DEFAULT_THEME, ORGANIZATION
 
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     ini_settings(ORGANIZATION, "epy_studio").setValue("theme", "nope")
     assert selector.current_theme() == DEFAULT_THEME
@@ -807,7 +807,7 @@ def test_choosing_a_theme_applies_it_and_rebuilds(
     qt_app, ini_settings, monkeypatch
 ) -> None:
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     applied: list[str] = []
     monkeypatch.setattr(
@@ -822,7 +822,7 @@ def test_choosing_a_theme_applies_it_and_rebuilds(
 def test_the_column_count_is_stored_and_read_back(
     qt_app, ini_settings
 ) -> None:
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     selector.remember_columns(4)
     assert selector.current_columns() == 4
@@ -831,7 +831,7 @@ def test_the_column_count_is_stored_and_read_back(
 def test_an_invalid_column_count_falls_back(qt_app, ini_settings) -> None:
     from epy_export import ORGANIZATION
 
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     ini_settings(ORGANIZATION, "epy_studio").setValue("columns", "9")
     assert selector.current_columns() == selector._GRID_COLUMNS
@@ -839,7 +839,7 @@ def test_an_invalid_column_count_falls_back(qt_app, ini_settings) -> None:
 
 def test_choosing_a_column_count_rebuilds(qt_app, ini_settings) -> None:
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     window = selector.build_window([], backend=Backend(), language="en")
     window._set_columns(4)
@@ -858,7 +858,7 @@ def test_a_settled_answer_is_returned_without_waiting(
     # block: the wait returns immediately and the answer is the one the
     # window was built with.
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     found = Backend()
     window = selector.build_window([], backend=found, language="en")
@@ -883,7 +883,7 @@ def test_an_existing_file_lends_its_icon(
     from pathlib import Path
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     app = replace(next(item for item in selector.apps() if item.icon), icon="")
     window = selector.build_window([], backend=Backend(), language="en")
@@ -896,8 +896,8 @@ def test_an_existing_file_lends_its_icon(
             assert not icon.isNull()
 
         asset = (
-            Path(selector.__file__).resolve().parents[1]
-            / "_core/_packaging/assets_build/epy_studio.ico"
+            Path(selector.__file__).resolve().parents[2]
+            / "_config/_media/epy_studio.ico"
         )
         copied = tmp_path / "epy_studio.exe"
         shutil.copyfile(asset, copied)
@@ -916,6 +916,7 @@ def test_an_existing_file_lends_its_icon(
                 / "suite"
                 / "src"
                 / "epy_studio"
+                / "_design"
                 / "_ui"
                 / "selector.py"
             ),
@@ -942,7 +943,7 @@ def test_an_icon_that_is_not_on_disk_is_no_icon(
     from dataclasses import replace
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     app = next(item for item in selector.apps() if item.icon)
     missing = replace(app, icon="no_such_icon_for_test.ico")
@@ -961,7 +962,7 @@ def test_checking_for_updates_opens_the_studio_releases_page(
     import epy_export
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     calls: list[tuple[str, object]] = []
     monkeypatch.setattr(
@@ -987,7 +988,7 @@ def test_saving_the_settings_stores_the_geometry_and_says_so(
     from epy_export import ORGANIZATION
 
     from epy_studio._core._backends import Backend
-    from epy_studio._ui import selector
+    from epy_studio._design._ui import selector
 
     window = selector.build_window([], backend=Backend(), language="en")
     try:
@@ -1003,3 +1004,177 @@ def test_saving_the_settings_stores_the_geometry_and_says_so(
         assert len(again) > 0
     finally:
         window.close()
+
+
+def _answers(monkeypatch, *, opens=(), saves=(), folders=()):
+    """Script the file dialogs of the window, one answer per call."""
+    from PySide6 import QtWidgets
+
+    opened, saved, chosen = list(opens), list(saves), list(folders)
+    monkeypatch.setattr(
+        QtWidgets.QFileDialog,
+        "getOpenFileName",
+        lambda *a, **k: (opened.pop(0), ""),
+    )
+    monkeypatch.setattr(
+        QtWidgets.QFileDialog,
+        "getSaveFileName",
+        lambda *a, **k: (saved.pop(0), ""),
+    )
+    monkeypatch.setattr(
+        QtWidgets.QFileDialog,
+        "getExistingDirectory",
+        lambda *a, **k: chosen.pop(0),
+    )
+
+
+def _project(tmp_path):
+    import json
+
+    import epy_kepygit as kepygit
+
+    assets = tmp_path / "deliverables"
+    assets.mkdir()
+    (assets / "report.pdf").write_bytes(b"%PDF synthetic")
+    kepy = tmp_path / "case.kepy"
+    with kepygit.KepyGit(kepy) as git:
+        git.commit("studio.json", json.dumps({"deliverables": ["report.pdf"]}))
+    return kepy, assets
+
+
+def test_the_file_menu_offers_both_package_actions(qt_app) -> None:
+    from epy_studio._design._ui.selector import build_window
+
+    english = build_window([], backend=Backend(), language="en")
+    assert english.package_action.text() == "Package project (.zepy)..."
+    assert english.open_package_action.text() == "Open project package..."
+    spanish = build_window([], backend=Backend(), language="es")
+    assert spanish.package_action.text() == "Empaquetar proyecto (.zepy)..."
+    assert (
+        spanish.open_package_action.text() == "Abrir paquete de proyecto..."
+    )
+
+
+def test_a_project_is_packaged_and_restored_from_the_window(
+    qt_app, monkeypatch, tmp_path
+) -> None:
+    from epy_studio._design._ui.selector import build_window
+
+    kepy, assets = _project(tmp_path)
+    window = build_window([], backend=Backend(), language="en")
+    zepy = tmp_path / "case.zepy"
+    _answers(
+        monkeypatch,
+        opens=[str(kepy)],
+        saves=[str(zepy)],
+        folders=[str(assets)],
+    )
+    assert window.package_project() == zepy
+    assert "Project packaged" in window.statusBar().currentMessage()
+    back = tmp_path / "back"
+    _answers(
+        monkeypatch,
+        opens=[str(zepy)],
+        saves=[str(tmp_path / "back.kepy")],
+        folders=[str(back)],
+    )
+    restored = window.open_package()
+    assert restored == tmp_path / "back.kepy"
+    assert (back / "report.pdf").is_file()
+    assert "1 deliverables" in window.statusBar().currentMessage()
+
+
+def test_cancelling_any_package_dialog_does_nothing(
+    qt_app, monkeypatch, tmp_path
+) -> None:
+    from epy_studio._design._ui.selector import build_window
+
+    kepy, assets = _project(tmp_path)
+    window = build_window([], backend=Backend(), language="en")
+    _answers(monkeypatch, opens=[""])
+    assert window.package_project() is None
+    _answers(monkeypatch, opens=[str(kepy)], folders=[""])
+    assert window.package_project() is None
+    _answers(
+        monkeypatch, opens=[str(kepy)], folders=[str(assets)], saves=[""]
+    )
+    assert window.package_project() is None
+    _answers(monkeypatch, opens=[""])
+    assert window.open_package() is None
+    zepy = tmp_path / "case.zepy"
+    _answers(
+        monkeypatch,
+        opens=[str(kepy)],
+        saves=[str(zepy)],
+        folders=[str(assets)],
+    )
+    window.package_project()
+    _answers(monkeypatch, opens=[str(zepy)], saves=[""])
+    assert window.open_package() is None
+    _answers(
+        monkeypatch,
+        opens=[str(zepy)],
+        saves=[str(tmp_path / "b.kepy")],
+        folders=[""],
+    )
+    assert window.open_package() is None
+
+
+def test_a_package_that_cannot_be_read_or_restored_is_said(
+    qt_app, monkeypatch, tmp_path
+) -> None:
+    from epy_studio._design._ui.selector import build_window
+
+    kepy, assets = _project(tmp_path)
+    window = build_window([], backend=Backend(), language="en")
+    broken = tmp_path / "broken.zepy"
+    broken.write_bytes(b"not a zip")
+    _answers(monkeypatch, opens=[str(broken)])
+    assert window.open_package() is None
+    assert window.statusBar().currentMessage()
+    zepy = tmp_path / "case.zepy"
+    _answers(
+        monkeypatch,
+        opens=[str(kepy)],
+        saves=[str(zepy)],
+        folders=[str(tmp_path / "absent")],
+    )
+    assert window.package_project() is None
+    assert "could not be packaged" in window.statusBar().currentMessage()
+    _answers(
+        monkeypatch,
+        opens=[str(kepy)],
+        saves=[str(zepy)],
+        folders=[str(assets)],
+    )
+    window.package_project()
+    _answers(
+        monkeypatch,
+        opens=[str(zepy)],
+        saves=[str(kepy)],
+        folders=[str(tmp_path / "x")],
+    )
+    assert window.open_package() is None
+    assert "already exists" in window.statusBar().currentMessage()
+
+
+def test_the_last_guide_step_packages_the_project(
+    qt_app, monkeypatch
+) -> None:
+    from epy_studio._design._ui.selector import build_window
+
+    window = build_window([], backend=Backend(), language="en")
+    called: list[int] = []
+    monkeypatch.setattr(window, "package_project", lambda: called.append(1))
+    window._go_step(len(window._flow.steps) - 1)
+    assert called == [1]
+    assert window._assistant_context()["steps"][-1][0] == "Package"
+
+
+def test_the_first_guide_step_points_at_the_application_cards(qt_app) -> None:
+    from epy_studio._design._ui.selector import build_window
+
+    window = build_window([], backend=Backend(), language="en")
+    window._go_step(0)
+    assert "application card" in window.statusBar().currentMessage()
+    assert window._assistant_context()["current_step"] == 0

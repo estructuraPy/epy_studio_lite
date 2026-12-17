@@ -6,13 +6,14 @@ build-backend = "hatchling.build"
 name = "epy_studio_lite"
 version = "0.1.4"
 description = "Pick the right ePy editor for the document at hand."
-authors = [{ name = "Ing. Angel Navarro-Mora M.Sc.", email = "ahnavarroitcr@gmail.com" }]
+authors = [{ name = "Ing. Angel Navarro-Mora M.Sc.", email = "102553393+ingahnavarro@users.noreply.github.com" }]
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = [
-    "epy_export>=0.5.0",
+    "epy_export>=0.5.1",
+    "epy_kepygit>=0.1.0",
     "PySide6>=6.6",
 ]
 
@@ -35,7 +36,7 @@ dev = [
 ]
 
 [project.gui-scripts]
-epy_studio = "epy_studio.launcher:main"
+epy_studio = "epy_studio._design._ui.launcher:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/epy_studio"]

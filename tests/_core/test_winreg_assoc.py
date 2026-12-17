@@ -16,7 +16,7 @@ import sys
 
 import pytest
 
-from epy_studio._core import winreg_assoc
+from epy_studio._core import _winreg_assoc as winreg_assoc
 
 
 class _FakeKey:

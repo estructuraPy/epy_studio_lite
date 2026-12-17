@@ -51,7 +51,7 @@ SHIPPED_FIXES = (
     ("epy_studio", "epy_export._core._identity", "ANM Ingeniería"),
     # The offer a silent install needs, and the export that no
     # longer freezes the window while LaTeX runs.
-    ("epy_studio", "epy_studio._core.winreg_assoc", "is_registered"),
+    ("epy_studio", "epy_studio._core._winreg_assoc", "is_registered"),
     ("epy_papers", "epy_papers.app", "_run_off_thread"),
     # The reader's own cover and annex PDFs (epy_reports 0.7.1): the
     # generated divider's title in both document languages, the two
@@ -213,7 +213,7 @@ def _verify_shipped_fixes(target: Path) -> None:
 def _catalog_apps() -> list[dict[str, object]]:
     """Return the catalog's entries as written."""
     catalog = json.loads(
-        (ROOT / "src" / "epy_studio" / "_config" / "apps.epyson").read_text(
+        (ROOT / "src" / "epy_studio" / "_config" / "_settings" / "apps.epyson").read_text(
             encoding="utf-8"
         )
     )
@@ -263,7 +263,7 @@ def _verify_manifest() -> None:
     """Refuse to build when the installer and the catalog disagree.
 
     The list of applications is stated in two places that cannot read
-    each other: ``src/epy_studio/_config/apps.epyson``, which the
+    each other: ``src/epy_studio/_config/_settings/apps.epyson``, which the
     launcher and this script read, and ``windows/epy_studio.iss``, which
     Inno Setup reads and which cannot parse JSON.
 
@@ -283,7 +283,7 @@ def _verify_manifest() -> None:
             that lies is already this script's idiom for the Qt runtime.
     """
     catalog = json.loads(
-        (ROOT / "src" / "epy_studio" / "_config" / "apps.epyson").read_text(
+        (ROOT / "src" / "epy_studio" / "_config" / "_settings" / "apps.epyson").read_text(
             encoding="utf-8"
         )
     )

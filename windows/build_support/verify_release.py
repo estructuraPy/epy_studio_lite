@@ -29,7 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "release.epyson"
-CATALOG = ROOT / "src" / "epy_studio" / "_config" / "apps.epyson"
+CATALOG = ROOT / "src" / "epy_studio" / "_config" / "_settings" / "apps.epyson"
 DEFAULT_TARGET = ROOT / "dist" / "epy_studio"
 
 

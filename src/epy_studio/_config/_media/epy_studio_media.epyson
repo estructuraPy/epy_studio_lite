@@ -1,0 +1,14 @@
+{
+  "media_id": "epy_studio_media",
+  "version": "1.0.0",
+  "description": "Icons and pictures this package ships: the launcher's own, and the icons of two private applications that no sibling checkout carries.",
+  "audit_status": "n_a",
+  "audit_notes": "Packaging artwork with no physical, normative or monetary magnitude; there is nothing to verify against a document.",
+  "references": {"entries": []},
+  "files": {
+    "epy_studio.ico": "launcher executable icon, read by epy_studio.spec",
+    "epy_studio.png": "launcher picture",
+    "epy_files.ico": "ePy Files executable icon",
+    "epy_scena.ico": "ePy Scena executable icon"
+  }
+}

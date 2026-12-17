@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
+import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -483,3 +486,377 @@ def test_an_upstream_with_no_github_repository_has_no_page() -> None:
     assert (
         _catalog.download_page(_adopted(upstream="example.org/x — MIT")) == ""
     )
+
+
+# ----------------------------------------------------------------------
+# Merged from test_build_manifest.py (tests mirror src one to one).
+# ----------------------------------------------------------------------
+# build.py refuses a bundle whose installer script would lie.
+#
+# The installer script cannot read the catalog, so it keeps its own copy
+# and ``build.py`` checks the two agree. An OPTIONAL application adds a
+# second thing to check: its lines must sit inside ``#ifexist`` blocks
+# naming its executable, and nowhere else -- one unguarded line is enough
+# for ISCC to refuse to compile the day the executable is not there,
+# which is the whole case an optional application exists for.
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+import build  # noqa: E402 - the repository root, on sys.path above
+
+
+def _tree(tmp_path: Path) -> Path:
+    """Copy the files _verify_manifest reads into a scratch root."""
+    for rel in (
+        "src/epy_studio/_config/_settings/apps.epyson",
+        "src/epy_studio/__init__.py",
+        "windows/epy_studio.iss",
+        "pyproject.toml",
+    ):
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, target)
+    return tmp_path
+
+
+def test_the_real_installer_script_agrees_with_the_catalog(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(build, "ROOT", _tree(tmp_path))
+    build._verify_manifest()
+
+
+def test_every_optional_application_is_guarded_and_no_required_one_is(
+) -> None:
+    # Stated structurally rather than by name, so it keeps holding as
+    # applications are added in either direction. An optional
+    # application's every line sits inside an #ifexist naming its own
+    # executable; a required one's lines sit in the open, because a
+    # build without it is a broken build and ISCC should say so.
+    iss = (ROOT / "windows" / "epy_studio.iss").read_text(encoding="utf-8")
+    guards = list(build._GUARD.finditer(iss))
+    assert guards, "no #ifexist block at all"
+    # An own-installer application is named NOWHERE -- it supplies its own
+    # installer. Everything else the installer touches (optional, and the
+    # `installed` ones Studio's own installer copies) is named inside an
+    # #ifexist block, because its checkout or its binary may be absent.
+    own = build._own_installer_ids()
+    optional = build._optional_ids() - own
+    exe_of = {
+        str(app["id"]): f"{app.get('binary') or app['id']}.exe"
+        for app in build._catalog_apps()
+    }
+    guarded_exes = {match.group("exe") for match in guards}
+    assert guarded_exes == {exe_of[app_id] for app_id in optional}
+
+    outside = build._GUARD.sub("", iss)
+    for app in build._catalog_apps():
+        app_id, component = str(app["id"]), str(app["component"])
+        exe = exe_of[app_id]
+        if app_id in own:
+            assert exe not in iss, f"{exe} is not built and the .iss names it"
+            continue
+        if app_id in optional:
+            assert exe not in outside, f"{exe} names itself outside a guard"
+            assert f"Components: {component}" not in outside, component
+            assert f'Name: "{component}"' not in outside, component
+        else:
+            assert exe in outside, f"{exe} is required but only guarded"
+
+
+def test_a_guard_body_names_the_application_it_guards() -> None:
+    # A guard that wraps the wrong lines would compile and install the
+    # wrong thing. The [Components] block carries only the component
+    # name; every other block carries the executable.
+    iss = (ROOT / "windows" / "epy_studio.iss").read_text(encoding="utf-8")
+    by_exe = {
+        f"{app.get('binary') or app['id']}.exe": str(app["component"])
+        for app in build._catalog_apps()
+    }
+    for match in build._GUARD.finditer(iss):
+        exe = match.group("exe")
+        body = match.group("body")
+        component = by_exe[exe]
+        assert exe in body or f'Name: "{component}"' in body, body
+
+
+def test_a_required_application_missing_from_the_script_still_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The contract that was always there.
+    root = _tree(tmp_path)
+    iss = root / "windows" / "epy_studio.iss"
+    text = iss.read_text(encoding="utf-8")
+    text = text.replace("epy_papers.exe", "epy_nope.exe")
+    iss.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(build, "ROOT", root)
+    with pytest.raises(SystemExit, match="epy_papers"):
+        build._verify_manifest()
+
+
+def test_the_optional_ids_come_from_the_catalog() -> None:
+    # The private applications, plus the adopted ArtCraft ones: both may be
+    # absent from a bundle -- the first because its checkout may be missing,
+    # the second because its binary may not be staged.
+    adopted = frozenset(
+        str(app["id"]) for app in build._catalog_apps()
+        if app.get("ships") == "installed"
+    )
+    optional = frozenset(
+        str(app["id"]) for app in build._catalog_apps()
+        if app.get("optional")
+    )
+    own_installer = frozenset(
+        str(app["id"]) for app in build._catalog_apps()
+        if str(app.get("ships", "studio")) == "own_installer"
+    )
+    assert build._optional_ids() == optional
+    # A separate axis: an own-installer app and the adopted apps are both
+    # optional, but only the adopted ones are installed by Studio.
+    assert build._own_installer_ids() == own_installer
+    assert build._installed_ids() == adopted
+    assert own_installer <= optional
+    assert adopted <= optional
+
+
+def test_the_installed_applications_are_named_in_the_installer() -> None:
+    # `installed` means Studio's OWN installer installs it, so the .iss MUST
+    # name the BINARY (cadcraft.exe), inside an #ifexist block (the binary may
+    # be absent at build). The FAMILY id (epy_cadcraft.exe) is never a file.
+    installed = [
+        app for app in build._catalog_apps()
+        if app.get("ships") == "installed"
+    ]
+    assert installed
+    iss = (build.ROOT / "windows" / "epy_studio.iss").read_text(
+        encoding="utf-8", errors="replace")
+    for app in installed:
+        binary = str(app.get("binary") or app["id"])
+        assert f"{binary}.exe" in iss, binary
+        assert f"{app['id']}.exe" not in iss, app["id"]
+        assert f'Name: "{app["component"]}"' in iss, app["component"]
+
+
+def test_the_real_manifest_still_agrees() -> None:
+    # The catalog gained twelve adopted rows this session; the installer
+    # contract must still hold. This runs the SAME refusal the build runs, so a
+    # drift between the catalog and the .iss fails here and not at ship time.
+    build._verify_manifest()
+
+
+# ----------------------------------------------------------------------
+# Merged from test_installer_components.py (tests mirror src one to one).
+# ----------------------------------------------------------------------
+# The page where a person chooses which tools to install.
+#
+# The installer offers every application as its own component, so a
+# machine can take three of them and not the fourth. That choice is only
+# real if three things hold, and each fails quietly on its own: every
+# application in the catalogue has a component, every component's name is
+# translated into both languages the installer speaks, and the file Inno
+# reads is decoded the way it was written.
+
+
+ROOT = Path(__file__).resolve().parents[2]
+ISS = ROOT / "windows" / "epy_studio.iss"
+CATALOG = ROOT / "src" / "epy_studio" / "_config" / "_settings" / "apps.epyson"
+
+LANGUAGES = ("english", "spanish")
+
+
+def _script() -> str:
+    return ISS.read_text(encoding="utf-8-sig")
+
+
+def _apps() -> list[dict[str, str]]:
+    data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    # ``ships`` is carried, not projected away. It was dropped here at
+    # first and every filter written against it silently matched
+    # everything -- a guard that reads a key the helper never returns
+    # measures nothing and passes.
+    return [
+        {"id": str(app["id"]), "component": str(app["component"]),
+         "ships": str(app.get("ships", "studio"))}
+        for app in data["apps"]
+    ]
+
+
+def _messages() -> dict[str, set[str]]:
+    """Return the custom message names defined for each language."""
+    found: dict[str, set[str]] = {name: set() for name in LANGUAGES}
+    block = _script().split("[CustomMessages]", 1)[1].split("\n[", 1)[0]
+    for line in block.splitlines():
+        match = re.match(r"(\w+)\.(\w+)=", line.strip())
+        if match and match.group(1) in found:
+            found[match.group(1)].add(match.group(2))
+    return found
+
+
+def test_every_application_is_its_own_component() -> None:
+    # Otherwise two tools share one checkbox and nobody can take one
+    # without the other.
+    script = _script()
+    components = set(re.findall(r'^Name: "(\w+)"; Description:', script, re.M))
+    # Only what the installer installs. A component is an installer
+    # concept, so an application that ships with its own installer
+    # declares none -- and demanding one would promise a checkbox this
+    # installer never draws.
+    declared = {
+        str(app["component"]) for app in _apps()
+        if str(app.get("ships", "studio")) in ("studio", "installed")
+    }
+    assert declared <= components
+    assert all(
+        not str(app["component"]) for app in _apps()
+        if str(app.get("ships", "studio")) not in ("studio", "installed")
+    )
+
+
+def test_the_installer_offers_a_choice_at_all() -> None:
+    # A custom type is what turns the components page from a list into a
+    # choice: without it the page shows what will be installed and the
+    # boxes cannot be changed.
+    script = _script()
+    assert "[Types]" in script
+    assert "Flags: iscustom" in script
+    # And nothing may suppress the page a person chooses on.
+    assert "DisableReadyPage" not in script
+    assert "DisableWelcomePage" not in script
+
+
+def test_every_name_on_that_page_is_translated() -> None:
+    # The one page that must not be half translated. Inno translates its
+    # own chrome from the .isl file; these strings are ours.
+    script = _script()
+    used = set(re.findall(r"\{cm:(\w+)\}", script))
+    offered = {name for name in used if name.startswith(("Comp", "Type"))}
+    assert offered, "the components page carries no translated name"
+    defined = _messages()
+    for language in LANGUAGES:
+        missing = offered - defined[language]
+        assert not missing, f"{language} is missing {sorted(missing)}"
+
+
+def test_no_component_name_is_a_bare_literal() -> None:
+    # A literal is a name that cannot be translated, and it reads as
+    # English inside a Spanish window without anything saying so.
+    for line in _script().splitlines():
+        if line.startswith("Name: ") and "Description:" in line:
+            assert "{cm:" in line, line
+
+
+def test_the_script_says_how_to_decode_it() -> None:
+    # It carries em dashes. Inno reads a file with no byte-order mark in
+    # the machine's ANSI codepage, so without one the names on the
+    # choosing page are decoded by luck -- correctly on the machine that
+    # wrote them and as mojibake on somebody else's.
+    raw = ISS.read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf"), "no UTF-8 byte-order mark"
+    assert any(byte > 127 for byte in raw), "nothing that needs it"
+
+
+def test_the_shared_runtime_is_never_optional() -> None:
+    # Every component installs one executable; they all share one
+    # _internal. A component that could switch the runtime off would
+    # leave the others unable to start.
+    for line in _script().splitlines():
+        if line.startswith('Source: "{#DistDir}\\_internal'):
+            assert "Components:" not in line, line
+
+
+# ----------------------------------------------------------------------
+# Merged from test_release_manifest.py (tests mirror src one to one).
+# ----------------------------------------------------------------------
+# A release cannot quietly ship fewer applications than it promised.
+#
+# The build is deliberately permissive: an OPTIONAL application is
+# optional because its repository is private, so a checkout without it is
+# a normal checkout and the build says so and carries on. The release is
+# where that permissiveness becomes dangerous, because a short bundle is
+# indistinguishable from a complete one once it is an installer.
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "windows" / "build_support"))
+import verify_release  # noqa: E402 - build_support, on sys.path above
+
+
+def _built(tmp_path: Path, *app_ids: str) -> Path:
+    """Return a fake dist folder holding an executable for each name."""
+    target = tmp_path / "epy_studio"
+    target.mkdir()
+    for app_id in app_ids:
+        (target / f"{app_id}.exe").write_bytes(b"MZ")
+    return target
+
+
+def test_the_manifest_promises_what_the_catalog_can_carry() -> None:
+    # A promise the catalog cannot honour is a typo, and a typo here
+    # would promise nothing at all.
+    ids = verify_release.promised()
+    known = {
+        str(app["id"])
+        for app in json.loads(
+            verify_release.CATALOG.read_text(encoding="utf-8")
+        )["apps"]
+    }
+    assert ids, "the manifest promises nothing"
+    assert set(ids) <= known
+
+
+def test_the_current_promise_includes_the_public_apps() -> None:
+    # The Lite bundle promises only the public applications; the private
+    # ones ship with the complete ePy Studio.
+    promised = set(verify_release.promised())
+    assert {"epy_reports", "epy_slides", "epy_papers"} <= promised
+    assert "epy_draft" not in promised
+
+
+def test_a_complete_bundle_passes(tmp_path: Path, capsys) -> None:
+    target = _built(tmp_path, *verify_release.promised())
+    assert verify_release.main(["--target", str(target)]) == 0
+    assert "promise kept" in capsys.readouterr().out
+
+
+def test_a_bundle_short_of_a_promised_application_is_refused(
+    tmp_path: Path, capsys
+) -> None:
+    # The defect this exists to catch: the sibling checkout was not
+    # there that day, the build printed one SKIP line nobody read, and
+    # the installer went out three applications short.
+    promised = verify_release.promised()
+    target = _built(tmp_path, *promised[:-1])
+    assert verify_release.main(["--target", str(target)]) == 1
+    out = capsys.readouterr().out
+    assert f"{promised[-1]}.exe" in out
+    assert "release.epyson" in out
+
+
+def test_an_unbuilt_bundle_is_refused(tmp_path: Path) -> None:
+    assert verify_release.main(["--target", str(tmp_path / "absent")]) == 1
+
+
+def test_an_unknown_id_in_the_manifest_is_refused(tmp_path: Path) -> None:
+    bad = tmp_path / "release.epyson"
+    bad.write_text(
+        json.dumps({"must_carry": ["epy_reports", "epy_nope"]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="epy_nope"):
+        verify_release.promised(bad)
+
+
+def test_a_missing_manifest_is_loud(tmp_path: Path) -> None:
+    # Raised rather than defaulted to "promise nothing", which would
+    # make the check pass on every bundle including an empty one.
+    with pytest.raises(SystemExit, match="no release manifest"):
+        verify_release.promised(tmp_path / "absent.epyson")
+
+
+def test_the_manifest_is_rule_13_shaped() -> None:
+    data = json.loads(verify_release.MANIFEST.read_text(encoding="utf-8"))
+    assert data["config_id"] == verify_release.MANIFEST.stem
+    assert data["version"].count(".") == 2
+    assert len(data["description"]) >= 20
+    assert data["audit_status"]

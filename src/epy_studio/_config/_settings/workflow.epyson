@@ -1,0 +1,39 @@
+{
+  "config_id": "workflow",
+  "version": "1.0.0",
+  "description": "The flow the launcher guides a newcomer through: pick the editor for the document, then package the whole project into one .zepy. The step-by-step guide beside the application grid and the context the AI assistant reads (steps, stages, current_step). Every text is written in both languages here.",
+  "audit_status": "n_a",
+  "audit_notes": "Interface workflow declaration (step order, titles and instructions): no physical, normative or monetary magnitude.",
+  "references": {"entries": []},
+  "labels": {
+    "eyebrow": {"en": "STEP BY STEP", "es": "PASO A PASO"},
+    "title": {"en": "Step by step", "es": "Paso a paso"},
+    "subtitle": {"en": "From the document you need to the packaged project.", "es": "Del documento que necesita al proyecto empaquetado."},
+    "assistant_title": {"en": "Assistant", "es": "Asistente"},
+    "assistant_profile": {"en": "Guide to ePy Studio Lite: which editor to open for the document at hand and how to package the finished project (.kepy and its deliverables) into one package (.zepy).", "es": "Guía de ePy Studio Lite: qué editor abrir para el documento que tiene a mano y cómo empaquetar el proyecto terminado (.kepy y sus entregables) en un solo paquete (.zepy)."},
+    "view_menu": {"en": "View", "es": "Ver"},
+    "view_guide": {"en": "Step-by-step guide", "es": "Guía paso a paso"},
+    "guide_back": {"en": "Back", "es": "Atrás"},
+    "guide_hide": {"en": "Hide guide", "es": "Ocultar guía"},
+    "guide_progress": {"en": "Step {current} of {total}", "es": "Paso {current} de {total}"},
+    "guide_next": {"en": "Next: {step}", "es": "Siguiente: {step}"},
+    "guide_end": {"en": "End of the guide", "es": "Fin de la guía"},
+    "choose_editor": {"en": "Choose an application card below and open it with your document.", "es": "Elija una tarjeta de aplicación abajo y ábrala con su documento."}
+  },
+  "stages": [
+    {"first_step": 0, "title": {"en": "Write", "es": "Redactar"}},
+    {"first_step": 1, "title": {"en": "Close the project", "es": "Cerrar el proyecto"}}
+  ],
+  "steps": [
+    {
+      "action": "choose_editor",
+      "title": {"en": "Editor", "es": "Editor"},
+      "hint": {"en": "Open the editor that fits the document at hand from the application cards: reports, slides, papers, books or project plans.", "es": "Abra desde las tarjetas de aplicaciones el editor que corresponde al documento: informes, presentaciones, artículos, libros o planes de proyecto."}
+    },
+    {
+      "action": "package_project",
+      "title": {"en": "Package", "es": "Empaquetar"},
+      "hint": {"en": "Seal the project file (.kepy) and its deliverables folder into one package (.zepy) to archive or hand over. To continue from a package, use File > Open project package.", "es": "Selle el archivo de proyecto (.kepy) y su carpeta de entregables en un solo paquete (.zepy) para archivarlo o entregarlo. Para continuar desde un paquete, use Archivo > Abrir paquete de proyecto."}
+    }
+  ]
+}

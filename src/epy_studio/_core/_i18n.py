@@ -30,6 +30,22 @@ _ES: dict[str, str] = {
     "&Quit": "&Salir",
     "Help": "Ayuda",
     "Check for updates...": "Buscar actualizaciones...",
+    "Package project (.zepy)...": "Empaquetar proyecto (.zepy)...",
+    "Package project (.zepy)": "Empaquetar proyecto (.zepy)",
+    "Open project package...": "Abrir paquete de proyecto...",
+    "Open project package": "Abrir paquete de proyecto",
+    "Choose the project file (.kepy)":
+        "Elija el archivo de proyecto (.kepy)",
+    "Choose the deliverables folder": "Elija la carpeta de entregables",
+    "New project file (.kepy) to restore into":
+        "Archivo de proyecto (.kepy) nuevo donde restaurar",
+    "Deliverables folder to restore into":
+        "Carpeta de entregables donde restaurar",
+    "The project could not be packaged: {why}":
+        "No se pudo empaquetar el proyecto: {why}",
+    "Project packaged: {path}": "Proyecto empaquetado: {path}",
+    "Project restored: {path} ({count} deliverables)":
+        "Proyecto restaurado: {path} ({count} entregables)",
     "Settings saved.": "Configuraci?n guardada.",
     "Applications": "Aplicaciones",
     "Choose the editor for your document:":

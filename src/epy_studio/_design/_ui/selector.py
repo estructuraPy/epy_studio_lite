@@ -28,15 +28,15 @@ from epy_export import (
     is_truthy,
 )
 
-from .._core import _i18n
-from .._core._backends import (
+from ..._core import _i18n, _package, _workflow
+from ..._core._backends import (
     ENV_PYTHON,
     ENV_VERSION,
     Backend,
     detect_docs,
     handoff_env,
 )
-from .._core._catalog import (
+from ..._core._catalog import (
     SHIPS_INSTALLED,
     App,
     apps,
@@ -229,15 +229,15 @@ def remember_backend(backend: Backend) -> None:
 
 THEME_KEY = "theme"
 
-from epy_export._ui import _theme as _suite_theme  # noqa: E402
+from epy_export.epy_suite_connect import use_namespace  # noqa: E402
 
-_suite_theme.use_namespace("epy_studio")
+use_namespace("epy_studio")
 """QSettings key remembering the reader's chosen palette."""
 
 
 def current_theme() -> str:
     """Return the stored theme name, falling back to the default."""
-    from epy_export._ui.theme_manager import initial_theme  # noqa: PLC0415
+    from epy_export.epy_suite_connect import initial_theme  # noqa: PLC0415
     from PySide6.QtCore import QSettings  # noqa: PLC0415
 
     return initial_theme(
@@ -350,9 +350,9 @@ def build_window(
     )
 
     _i18n.set_language(language or preferred_language())
-    from epy_export._core._provider_prefs import ensure_default  # noqa: PLC0415
+    from epy_export.epy_suite_connect import provider_prefs  # noqa: PLC0415
 
-    provider_pref = ensure_default()
+    provider_pref = provider_prefs.ensure_default()
     # A located adopted application is given back to the resolver before
     # any row is built, so it shows as installed from the first draw.
     load_external_paths()
@@ -419,6 +419,21 @@ def build_window(
             self.save_action.setShortcut(QKeySequence.StandardKey.Save)
             self.save_action.triggered.connect(self._save_settings)
             file_menu.addAction(self.save_action)
+            file_menu.addSeparator()
+            self.package_action = QAction(
+                _i18n.tr("Package project (.zepy)..."), self
+            )
+            self.package_action.triggered.connect(
+                lambda: self.package_project()
+            )
+            file_menu.addAction(self.package_action)
+            self.open_package_action = QAction(
+                _i18n.tr("Open project package..."), self
+            )
+            self.open_package_action.triggered.connect(
+                lambda: self.open_package()
+            )
+            file_menu.addAction(self.open_package_action)
             file_menu.addSeparator()
             self.quit_action = QAction(_i18n.tr("&Quit"), self)
             self.quit_action.setShortcut(QKeySequence.StandardKey.Quit)
@@ -540,7 +555,7 @@ def build_window(
             bottom.addWidget(language_btn)
             theme_btn = QPushButton(_i18n.tr("Theme"), root)
             theme_menu = QMenu(theme_btn)
-            from epy_export._ui.theme_manager import (  # noqa: PLC0415
+            from epy_export.epy_suite_connect import (  # noqa: PLC0415
                 ThemeController,
             )
             from PySide6.QtCore import QSettings  # noqa: PLC0415
@@ -554,6 +569,8 @@ def build_window(
                 language=_i18n.current_language(),
                 on_apply=lambda name: self._set_theme(name),
                 parent=root,
+                # The Theme button lists every theme as a radio entry.
+                theme_radios=True,
             )
             self.theme_controller.attach(theme_menu)
             theme_btn.setMenu(theme_menu)
@@ -616,6 +633,8 @@ def build_window(
             )
             self.statusBar().addPermanentWidget(ai_status)
             self.setCentralWidget(root)
+            self._build_guide()
+            self._build_assistant()
 
             # A caller that HANDED us the answer -- the language
             # switch, which rebuilds the window -- has answered it.
@@ -631,6 +650,124 @@ def build_window(
                 self._detector = _Detector(self)
                 self._detector.done.connect(self._on_detected)
                 self._detector.ask()
+
+        def _build_guide(self) -> None:
+            """Dock the step-by-step guide of the commercial flow.
+
+            The steps, stages and texts are declared in
+            ``workflow.epyson``; the Spanish side comes from the same
+            file, so the launcher catalogue is not involved.
+            """
+            from epy_export.epy_suite_connect import (  # noqa: PLC0415
+                WorkflowGuide,
+            )
+            from PySide6.QtWidgets import QDockWidget  # noqa: PLC0415
+
+            self._flow = _workflow.load()
+            self._step = 0
+            spanish = self._flow.translations()
+            in_spanish = _i18n.current_language() == "es"
+
+            def translate(text: str) -> str:
+                return spanish.get(text, text) if in_spanish else text
+
+            labels = self._flow.labels
+            self._guide = WorkflowGuide(
+                self._flow.guide_steps(),
+                self._flow.guide_stages(),
+                self._go_step,
+                translate=translate,
+                eyebrow=labels["eyebrow"][0],
+                title=labels["title"][0],
+                subtitle=labels["subtitle"][0],
+            )
+            dock = QDockWidget(
+                self._flow.label("title", _i18n.current_language()), self
+            )
+            dock.setObjectName("guide")
+            dock.setWidget(self._guide)
+            self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+            self._guide.collapse_requested.connect(dock.hide)
+            self.guide_dock = dock
+            action = dock.toggleViewAction()
+            action.setText(
+                self._flow.label("view_guide", _i18n.current_language())
+            )
+            self.menuBar().addMenu(
+                self._flow.label("view_menu", _i18n.current_language())
+            ).addAction(action)
+
+        def _build_assistant(self) -> None:
+            """Dock the shared AI assistant beside the guide, when present.
+
+            The assistant reads ``steps``, ``stages`` and ``current_step``
+            from :meth:`_assistant_context`, so it walks the reader
+            through the same sequence the guide shows.
+            """
+            from PySide6.QtWidgets import QDockWidget  # noqa: PLC0415
+
+            self.assistant = None
+            try:
+                from epy_agent.epy_suite_connect import (  # noqa: PLC0415
+                    AssistantPanel,
+                    panel_available,
+                )
+            except ImportError:
+                return
+            if not panel_available():
+                return
+            language = _i18n.current_language()
+            panel = AssistantPanel(
+                app_id="epy_studio",
+                profile=self._flow.label("assistant_profile", language),
+                context_provider=self._assistant_context,
+                apply_callback=None,
+                language=language,
+                parent=None,
+            )
+            dock = QDockWidget(
+                self._flow.label("assistant_title", language), self
+            )
+            dock.setObjectName("assistant")
+            dock.setWidget(panel)
+            self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+            self.tabifyDockWidget(self.guide_dock, dock)
+            self.guide_dock.raise_()
+            self.assistant = panel
+            self.assistant_dock = dock
+
+        def _assistant_context(self) -> dict[str, object]:
+            """Return the declared flow and current step for the assistant."""
+            language = _i18n.current_language()
+            index = 1 if language == "es" else 0
+            return {
+                "title": APP_NAME,
+                "document": "",
+                "selection": "",
+                "language": language,
+                "steps": [
+                    (step.title[index], step.hint[index])
+                    for step in self._flow.steps
+                ],
+                "stages": [
+                    (first, title[index])
+                    for first, title in self._flow.stages
+                ],
+                "current_step": self._step,
+            }
+
+        def _go_step(self, index: int) -> None:
+            """Mark a step and perform its action."""
+            self._step = index
+            self._guide.set_current(index)
+            step = self._flow.steps[index]
+            if step.action == "package_project":
+                self.package_project()
+                return
+            self.statusBar().showMessage(
+                self._flow.label(step.action, _i18n.current_language()),
+                8000,
+            )
 
         def _on_detected(self, backend: Backend) -> None:
             """Record what the machine answered and say so.
@@ -719,7 +856,7 @@ def build_window(
                     return shell
             if not app.icon:
                 return None
-            suite = Path(__file__).resolve().parents[4]
+            suite = Path(__file__).resolve().parents[5]
             for root in (suite, suite / "_deps"):
                 candidate = (
                     root / app.app_id / "src" / app.app_id / app.icon
@@ -860,6 +997,98 @@ def build_window(
             replacement = build_window(self._files, backend=self._backend)
             replacement.show()
             self.close()
+
+        def package_project(self) -> Path | None:
+            """Seal one project and its deliverables into a ``.zepy``.
+
+            The person chooses the project ``.kepy``, the deliverables
+            folder its paths are relative to and the archive to write;
+            nothing is defaulted. The sealing is the epy_export door's.
+
+            Returns:
+                The archive written, or ``None`` when nothing was packaged.
+            """
+            kepy, _filter = QFileDialog.getOpenFileName(
+                self,
+                _i18n.tr("Choose the project file (.kepy)"),
+                "",
+                "ePy project (*.kepy);;All files (*)",
+            )
+            if not kepy:
+                return None
+            folder = QFileDialog.getExistingDirectory(
+                self, _i18n.tr("Choose the deliverables folder")
+            )
+            if not folder:
+                return None
+            target, _filter = QFileDialog.getSaveFileName(
+                self,
+                _i18n.tr("Package project (.zepy)"),
+                str(Path(kepy).with_suffix(".zepy")),
+                "ePy package (*.zepy)",
+            )
+            if not target:
+                return None
+            try:
+                written = _package.package(kepy, target, folder)
+            except _package.PackageError as exc:
+                why = _i18n.tr("The project could not be packaged: {why}")
+                self.statusBar().showMessage(why.format(why=exc), 8000)
+                return None
+            self.statusBar().showMessage(
+                _i18n.tr("Project packaged: {path}").format(path=written),
+                8000,
+            )
+            return written
+
+        def open_package(self) -> Path | None:
+            """Restore a project ``.zepy`` into a NEW ``.kepy`` and folder.
+
+            The package is read first, so a damaged one is refused before
+            the person is asked where to restore it.
+
+            Returns:
+                The restored project file, or ``None`` when nothing was
+                restored.
+            """
+            chosen, _filter = QFileDialog.getOpenFileName(
+                self,
+                _i18n.tr("Open project package"),
+                "",
+                "ePy package (*.zepy);;All files (*)",
+            )
+            if not chosen:
+                return None
+            try:
+                content = _package.read(chosen)
+            except _package.PackageError as exc:
+                self.statusBar().showMessage(str(exc), 8000)
+                return None
+            kepy, _filter = QFileDialog.getSaveFileName(
+                self,
+                _i18n.tr("New project file (.kepy) to restore into"),
+                str(Path(chosen).with_suffix(".kepy")),
+                "ePy project (*.kepy)",
+            )
+            if not kepy:
+                return None
+            folder = QFileDialog.getExistingDirectory(
+                self, _i18n.tr("Deliverables folder to restore into")
+            )
+            if not folder:
+                return None
+            try:
+                restored = _package.restore(chosen, kepy, folder)
+            except _package.PackageError as exc:
+                self.statusBar().showMessage(str(exc), 8000)
+                return None
+            self.statusBar().showMessage(
+                _i18n.tr(
+                    "Project restored: {path} ({count} deliverables)"
+                ).format(path=restored, count=len(content["assets"])),
+                8000,
+            )
+            return restored
 
         def _open_updates(self) -> None:
             """Open the ePy Studio releases page."""

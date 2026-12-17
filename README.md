@@ -17,9 +17,15 @@ ePy Files) ship only with the complete **ePy Studio**.
 ## Layout
 
 ```
-launcher.py        selector window, the --register CLI, and the
-                   first-start offer a silent install never gets
-_core/winreg_assoc HKCU file-association helpers (Studio identity)
+src/epy_studio/
+  _config/         catalog (_settings/apps.epyson), step-by-step flow
+                   (_settings/workflow.epyson) and icons (_media/)
+  _core/           catalog, backend detection, translations, HKCU
+                   file-association helpers, project package (.zepy)
+  _design/_ui/     selector window and the launcher (--register CLI and
+                   the first-start offer a silent install never gets)
+  epy_suite_connect/ the door to the sibling libraries
+  _api.py          the one public module
 epy_studio.spec    multi-exe PyInstaller spec (the catalog's apps + launcher, one COLLECT)
 build.py           builds dist/epy_studio/ (installer input)
 windows/           Inno Setup script
@@ -38,6 +44,14 @@ ISCC.exe windows\epy_studio.iss
 ```
 
 Output: `dist/epy_studio_lite-setup-<version>.exe`.
+
+## Projects
+
+One project is ONE `.kepy` and ONE `.zepy`. **File > Package project (.zepy)**
+seals a project file and its deliverables folder into one package through the
+`epy_export` door; **File > Open project package** restores it into a new
+`.kepy` and deliverables folder. The step-by-step guide beside the application
+cards walks the same flow, and the assistant knows its steps.
 
 ## Design notes
 
