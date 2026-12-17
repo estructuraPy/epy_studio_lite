@@ -18,6 +18,20 @@ The format is based on Keep a Changelog and Semantic Versioning.
   `_design`, `epy_suite_connect`) with one public module; `__main__.py` is
   gone and the launcher is entered through the script declared in
   `pyproject.toml`. The author address is the neutral one.
+- `epy_export` and `epy_kepygit` are pinned to a commit instead of a
+  version floor: `epy_export>=0.5.1` admitted the `v0.5.1` tag, which
+  lacks `PackageError` and `provider_prefs`. CI installs the same commit.
+
+### Fixed
+
+- `ruff` passes again (two E501 lines in `build.py`), so the jobs that
+  need the lint job run.
+- The panel-availability test no longer needs `epy_agent` installed.
+
+### Removed
+
+- Absolute paths from the author's machine in the `_packaging` scripts and
+  in `install_and_verify.ps1`; they read `EPY_SUITE_ROOT` and `EPY_PYTHON`.
 
 ## [0.1.4] — 2026-12-08
 
